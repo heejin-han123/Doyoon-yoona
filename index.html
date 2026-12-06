@@ -26,7 +26,7 @@ const decemberSideDeliveries={"2026-12-24":1,"2026-12-26":4,"2026-12-28":3,"2026
 Object.entries(decemberSideDeliveries).forEach(([d,n])=>add(d,'side',n));
 add('2026-12-05','sauce',2);
 const names={sauce:'소스찬국',rice:'영양밥',side:'영양반찬',soup:'찬찬국',hello:'헬로맘마'},short={sauce:'소스찬국',rice:'밥',side:'반찬',soup:'국',hello:'맘마'};
-let month=11,mode='cal',selected=null;
+let month,mode='cal',selected=null;
 function dailyTotal(x){return x?x.rice+x.side+x.soup+(x.hello||0)+(x.sauce||0):0}
 function totalLabel(x,date){const total=dailyTotal(x);if(total===0&&new Date(date+'T12:00:00Z').getUTCDay()===0)return '';return '<span class="daily-total">배송 '+total+'세트</span>'}
 function labelTags(x,small){return Object.keys(names).filter(k=>x&&x[k]).map(k=>'<span class="tag '+k+'">'+(small?short[k]:names[k])+' '+x[k]+'</span>').join('')}
@@ -42,6 +42,10 @@ function seoulDateKey(now=Date.now()){
 let displayedDate,midnightTimer;
 function refreshDate(){
  const now=Date.now(),today=seoulDateKey(now);
+ if(month===undefined){
+  const [year,calendarMonth]=today.split('-').map(Number);
+  month=Math.min(13,Math.max(11,(year-2026)*12+calendarMonth));
+ }
  if(today!==displayedDate)render(today);
  clearTimeout(midnightTimer);
  const nextMidnight=Date.parse(today+'T00:00:00+09:00')+86400000;

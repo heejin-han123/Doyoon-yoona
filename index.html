@@ -140,6 +140,15 @@ for(const [d,n] of Object.entries({"2026-12-18":1,"2026-12-19":2,"2026-12-23":1,
 for(const [d,items] of Object.entries({"2026-12-18":[["soup","2026-12-18"],null,["side","2026-12-18"]],"2026-12-19":[["soup","2026-12-18"],["side","2026-12-18"],["side","2026-12-19"]],"2026-12-20":[["soup","2026-12-19"],["side","2026-12-19"],["soup","2026-12-19"]],"2026-12-23":[["soup","2026-12-23"],null,["side","2026-12-23"]],"2026-12-24":[["side","2026-12-23"],null,["side","2026-12-24"]],"2026-12-25":[["soup","2026-12-24"],["side","2026-12-24"],["soup","2026-12-24"]],"2026-12-26":[["soup","2026-12-26"],["soup","2026-12-26"],["side","2026-12-26"]],"2026-12-27":[["side","2026-12-26"],null,null],"2026-12-29":[["side","2026-12-29"],["side","2026-12-29"],["soup","2026-12-29"]],"2026-12-30":[["soup","2026-12-29"],["side","2026-12-30"],["soup","2026-12-30"]],"2026-12-31":[["side","2026-12-30"],["soup","2026-12-30"],["soup","2026-12-31"]],"2027-01-01":[["side","2026-12-31"],["soup","2026-12-31"],["side","2026-12-31"]],"2027-01-02":[["side","2027-01-02"],["side","2027-01-02"],["soup","2027-01-02"]],"2027-01-03":[null,["soup","2027-01-02"],null],"2027-01-08":[["side","2027-01-08"],null,["side","2027-01-08"]],"2027-01-09":[["soup","2027-01-08"],["side","2027-01-09"],["soup","2027-01-09"]],"2027-01-10":[["soup","2027-01-09"],["side","2027-01-09"],null],"2027-01-11":[["side","2027-01-11"],null,["side","2027-01-11"]],"2027-01-12":[null,null,["side","2027-01-12"]]})){
  allocations[d]=Object.fromEntries(['breakfast','lunch','dinner'].map((slot,i)=>[slot,items[i]?portion(...items[i]):null]));
 }
+// Verified stock and delivery rebalance, 2026-12-13 (KST).
+allocations['2026-12-13'].dinner={type:'external',count:1,label:'집에서 만든 저녁 · 준비 완료'};
+allocations['2026-12-14'].breakfast={type:'external',count:1,fromStock:true,label:'남은 1세트 · 12/16까지'};
+allocations['2026-12-15'].breakfast={type:'external',count:1,fromStock:true,label:'남은 1세트 · 12/17까지'};
+allocations['2026-12-16'].breakfast={type:'external',count:1,label:'12/15 맘마찬 배송 예정분 · 미도착 시 남은 1세트를 먼저 사용'};
+allocations['2026-12-17'].breakfast={type:'external',count:1,fromStock:true,label:'남은 1세트 · 12/17까지 (수요일에 대신 먹었다면, 수요일 수령 맘마찬 또는 별도 준비)'};
+add('2026-12-17','soup',-1);
+add('2027-01-11','soup',1);
+allocations['2027-01-12'].breakfast=portion('soup','2027-01-11');
 const holidays=new Set(['2026-12-25','2027-01-01']);
 const daycareVacation={start:'2026-12-28',end:'2027-01-04'};
 function isDaycareVacation(date){return date>=daycareVacation.start&&date<=daycareVacation.end}

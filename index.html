@@ -148,19 +148,20 @@ allocations['2026-12-15'].breakfast={type:'external',count:1,fromStock:true,labe
 allocations['2026-12-16'].breakfast={type:'external',count:1,label:'12/15 맘마찬 배송 예정분 · 미도착 시 남은 1세트를 먼저 사용'};
 allocations['2026-12-17'].breakfast={type:'external',count:1,fromStock:true,label:'남은 1세트 · 12/17까지 (수요일에 대신 먹었다면, 수요일 수령 맘마찬 또는 별도 준비)'};
 add('2026-12-17','soup',-1);
-add('2027-01-11','soup',1);
-allocations['2027-01-12'].breakfast=portion('soup','2027-01-11');
+// The 12/17 soup was initially moved to Jan 11; now use same-day dawn delivery.
+allocations['2027-01-12'].breakfast=portion('soup','2027-01-12');
 // 12/19 delivery: two shared meals expected to remain after Sunday, both dated 12/24.
 for(const [d,slot] of [['2026-12-19','dinner'],['2026-12-20','breakfast'],['2026-12-20','lunch'],['2026-12-20','dinner']])allocations[d][slot]={type:'external',count:1,label:'주말 식사 확보 · 실제 끼니별 구성 미확인'};
 const dec19Batch={delivery:'2026-12-19',usedThroughWeekend:2,expectedCarry:2};
 add('2026-12-21','soup',-1);
 add('2026-12-22','soup',-1);
 add('2027-01-08','soup',1);
-add('2027-01-12','soup',1);
+add('2027-01-12','soup',1); // Jan 12 breakfast.
+add('2027-01-13','soup',1); // Jan 13 breakfast; keep weekday deliveries within two sets.
 for(const d of ['2026-12-21','2026-12-22'])allocations[d].breakfast={type:'weekendStock',delivery:dec19Batch.delivery,count:1,label:'12/19 베베쿡 남은 분 1세트 예정 · 12/24까지'};
 allocations['2027-01-09'].dinner=portion('soup','2027-01-08');
 allocations['2027-01-10'].dinner=portion('soup','2027-01-09');
-allocations['2027-01-13']={...allocations['2027-01-13'],breakfast:portion('soup','2027-01-12')};
+allocations['2027-01-13']={...allocations['2027-01-13'],breakfast:portion('soup','2027-01-13')};
 const holidays=new Set(['2026-12-25','2027-01-01']);
 const daycareVacation={start:'2026-12-28',end:'2027-01-04'};
 function isDaycareVacation(date){return date>=daycareVacation.start&&date<=daycareVacation.end}

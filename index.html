@@ -187,6 +187,11 @@ allocations['2026-12-30'].breakfast={...portion('lusol','2026-12-29'),menu:'한�
 allocations['2026-12-31'].breakfast={...portion('lusol','2026-12-29'),menu:'한우무죽'};
 assign('2027-01-16',portion('side','2027-01-15'),portion('side','2027-01-16'),portion('soup','2027-01-15'));
 assign('2027-01-17',portion('soup','2027-01-16'),portion('side','2027-01-16'),portion('soup','2027-01-16'));
+// 2026-12-24: lunch sides and dinner soup for both Lusol breakfast days.
+add('2027-01-15','side',-1);add('2026-12-30','side',1);
+add('2026-12-30','soup',-1);add('2027-01-15','soup',1);
+allocations['2026-12-31'].lunch=portion('side','2026-12-30');
+allocations['2027-01-16'].breakfast=portion('soup','2027-01-15');
 const pendingBreakfast=new Set(['2026-11-22']);
 const slots={breakfast:'아침',lunch:'점심',dinner:'저녁'};
 function coveragePlan(){

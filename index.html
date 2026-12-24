@@ -217,7 +217,7 @@ allocations['2027-01-02'].breakfast=portion('density','2027-01-02');
 allocations['2027-01-03'].breakfast=portion('density','2027-01-02');
 allocations['2027-01-03'].dinner=portion('soup','2027-01-02');
 // Dec 25 breakfast is homemade; the confirmed end-of-day stock snapshot below supersedes estimated carry.
-allocations['2026-12-25'].breakfast={type:'external',count:1,label:'집에서 준비한 아침'};
+allocations['2026-12-25'].breakfast={type:'external',count:1,brand:'sangol',packs:2,gramsPerPack:200,arrival:'2026-12-25',arrivalTime:'07:00',label:'산골 후기 한우 옹근죽 2팩 (200g/팩 · 아이당 1팩) · 12/25 오전 7시 도착 예정분'};
 // Confirmed stock after dinner on Dec 24 replaces all estimated carry from past deliveries.
 const stockSnapshot={id:'2026-12-24-after-dinner',date:'2026-12-24',expiry:'2026-12-29',quantities:{side:3,soup:1}};
 function stockPortion(stockType){return {type:'stock',stockBatch:stockSnapshot.id,stockType,count:1,expiry:stockSnapshot.expiry}}

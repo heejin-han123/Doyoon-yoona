@@ -197,6 +197,21 @@ for(const d of ['2026-12-26','2026-12-27']){
  allocations[d].lunch=portion('side','2026-12-26');
  allocations[d].dinner=portion('soup','2026-12-26');
 }
+// 2026-12-24: vacation soup/side exchanges saved; retain the two unfilled Jan 3 meals.
+const vacationSoupMoves=[['2027-01-08','2026-12-29'],['2027-01-09','2026-12-30'],['2027-01-15','2027-01-04']];
+const vacationSideMoves=[['2026-12-29','2027-01-08'],['2026-12-31','2027-01-08'],['2027-01-04','2027-01-15'],['2027-01-08','2027-01-07']];
+for(const [from,to] of vacationSoupMoves){add(from,'soup',-1);add(to,'soup',1)}
+for(const [from,to] of vacationSideMoves){add(from,'side',-1);add(to,'side',1)}
+assign('2026-12-29',portion('soup','2026-12-29'),portion('soup','2026-12-29'),portion('side','2026-12-29'));
+allocations['2026-12-31'].dinner=portion('soup','2026-12-30');
+assign('2027-01-01',portion('soup','2026-12-31'),portion('soup','2026-12-31'),portion('side','2026-12-31'));
+assign('2027-01-02',portion('soup','2027-01-02'),portion('soup','2027-01-02'),portion('side','2027-01-02'));
+allocations['2027-01-03'].lunch=portion('side','2027-01-02');
+assign('2027-01-04',portion('soup','2027-01-04'),portion('soup','2027-01-04'),portion('side','2027-01-04'));
+allocations['2027-01-08'].dinner=portion('side','2027-01-07');
+assign('2027-01-09',portion('soup','2027-01-08'),portion('side','2027-01-08'),portion('side','2027-01-08'));
+assign('2027-01-10',portion('soup','2027-01-09'),portion('side','2027-01-09'),portion('side','2027-01-09'));
+allocations['2027-01-16'].lunch=portion('side','2027-01-15');
 const pendingBreakfast=new Set(['2026-11-22']);
 const slots={breakfast:'아침',lunch:'점심',dinner:'저녁'};
 function coveragePlan(){
@@ -263,4 +278,5 @@ window.addEventListener('focus',refreshDate);
 window.addEventListener('pageshow',refreshDate);
 refreshDate();
 </script></body></html>
+
 

@@ -192,6 +192,11 @@ add('2027-01-15','side',-1);add('2026-12-30','side',1);
 add('2026-12-30','soup',-1);add('2027-01-15','soup',1);
 allocations['2026-12-31'].lunch=portion('side','2026-12-30');
 allocations['2027-01-16'].breakfast=portion('soup','2027-01-15');
+// Confirmed rule: porridge breakfast days use sides at lunch and soup at dinner.
+for(const d of ['2026-12-26','2026-12-27']){
+ allocations[d].lunch=portion('side','2026-12-26');
+ allocations[d].dinner=portion('soup','2026-12-26');
+}
 const pendingBreakfast=new Set(['2026-11-22']);
 const slots={breakfast:'아침',lunch:'점심',dinner:'저녁'};
 function coveragePlan(){

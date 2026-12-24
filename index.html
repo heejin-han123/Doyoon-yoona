@@ -28,8 +28,8 @@ add('2026-12-05','sauce',2);
 const names={lusol:'루솔 중기죽',density:'밀도 후기1 죽',sauce:'소스찬국',rice:'영양밥',side:'영양반찬',soup:'찬찬국',hello:'헬로맘마'},short={lusol:'루솔죽',density:'밀도죽',sauce:'소스찬국',rice:'밥',side:'반찬',soup:'국',hello:'맘마'};
 let month,mode='cal',selected=null;
 function dailyTotal(x){return x?x.rice+x.side+x.soup+(x.hello||0)+(x.sauce||0)+(x.density||0)+(x.lusol||0):0}
-function totalLabel(x,date){const total=dailyTotal(x);if(total===0&&new Date(date+'T12:00:00Z').getUTCDay()===0)return '';return '<span class="daily-total">배송 '+(total-(x?.lusol||0))+'세트'+(x?.lusol?' + 루솔 '+(x.lusol*2)+'팩':'')+'</span>'}
-function labelTags(x,small){return Object.keys(names).filter(k=>x&&x[k]).map(k=>'<span class="tag '+k+'">'+(small?short[k]:names[k])+' '+(k==='lusol'?(x[k]*2)+'팩':x[k])+'</span>').join('')}
+function totalLabel(x,date){const total=dailyTotal(x);if(total===0&&new Date(date+'T12:00:00Z').getUTCDay()===0)return '';return '<span class="daily-total">배송 '+(total-(x?.lusol||0))+'세트'+(x?.lusol?' + 루솔 도착 '+(x.lusol*2)+'팩':'')+'</span>'}
+function labelTags(x,small){return Object.keys(names).filter(k=>x&&x[k]).map(k=>'<span class="tag '+k+'">'+(k==='lusol'?'루솔 도착':(small?short[k]:names[k]))+' '+(k==='lusol'?(x[k]*2)+'팩':x[k])+'</span>').join('')}
 
 
 const planningStart='2026-11-16',planningEnd='2027-01-31';
@@ -226,7 +226,7 @@ function coveragePlan(){
  if(batchLeft)remaining[batchDate+':weekendStock']=batchLeft;
  return {weeks,days,used,remaining};
 }
-function lusolMealLabel(date){return allocations[date]?.breakfast?.type==='lusol'?'<span class="tag lusol">아침 루솔 · 2팩</span>':''}
+function lusolMealLabel(date){return allocations[date]?.breakfast?.type==='lusol'?'<span class="tag lusol">아침 루솔 먹는 날</span>':''}
 function shortageLabel(date){const day=coveragePlan().days[date];if(!day)return '';return (day.shortage?'<span class="shortage-label">'+day.missing.map(s=>slots[s]).join('·')+' '+day.shortage+'세트 부족</span>':'')+(day.pending.length?'<span class="shortage-label">'+day.pending.map(s=>slots[s]).join('·')+' 확인 필요</span>':'')}
 function mealDetail(date){
  if(date==='2026-12-12')return '<p>두 끼는 직접 준비했고, 남은 두 세트는 12/14·15 아침에 하나씩 사용해요. 오늘의 끼니별 실제 배정은 기록하지 않았어요.</p>';

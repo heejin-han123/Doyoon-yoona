@@ -173,10 +173,9 @@ for(let d=new Date('2027-01-05T12:00:00');dateKey(d)<=planningEnd;d.setDate(d.ge
 for(const d of ['2027-01-13','2027-01-14','2027-01-15']){allocations[d]||={};allocations[d].dinner=portion('side',d)}
 assign('2027-01-16',portion('side','2027-01-16'),portion('side','2027-01-16'),portion('soup','2027-01-16'));
 allocations['2027-01-17']={...allocations['2027-01-17'],breakfast:portion('soup','2027-01-16')};
-// 2026-12-24: new density order verified in Meal Manager; vendor delivery dates unchanged.
-add('2026-12-26','density',2);
-allocations['2026-12-26'].breakfast=portion('density','2026-12-26');
-allocations['2026-12-27'].breakfast=portion('density','2026-12-26');
+// 2026-12-24: density order moved from Dec 26 to Jan 2, saved and reloaded in Meal Manager.
+add('2027-01-02','density',2);
+for(const d of ['2026-12-26','2026-12-27'])allocations[d].breakfast={type:'external',count:1,label:'집에서 준비한 아침'};
 allocations['2026-12-27'].lunch=portion('soup','2026-12-26');
 allocations['2026-12-27'].dinner=portion('side','2026-12-26');
 // 2026-12-24: Lusol order confirmed by user; Bebecook moves saved and refreshed.
@@ -192,12 +191,12 @@ add('2027-01-15','side',-1);add('2026-12-30','side',1);
 add('2026-12-30','soup',-1);add('2027-01-15','soup',1);
 allocations['2026-12-31'].lunch=portion('side','2026-12-30');
 allocations['2027-01-16'].breakfast=portion('soup','2027-01-15');
-// Confirmed rule: porridge breakfast days use sides at lunch and soup at dinner.
+// Keep the confirmed sides-at-lunch and soup-at-dinner allocation on both home-breakfast days.
 for(const d of ['2026-12-26','2026-12-27']){
  allocations[d].lunch=portion('side','2026-12-26');
  allocations[d].dinner=portion('soup','2026-12-26');
 }
-// 2026-12-24: vacation soup/side exchanges saved; retain the two unfilled Jan 3 meals.
+// 2026-12-24: vacation soup/side exchanges saved; Jan 3 coverage is completed by the verified density move below.
 const vacationSoupMoves=[['2027-01-08','2026-12-29'],['2027-01-09','2026-12-30'],['2027-01-15','2027-01-04']];
 const vacationSideMoves=[['2026-12-29','2027-01-08'],['2026-12-31','2027-01-08'],['2027-01-04','2027-01-15'],['2027-01-08','2027-01-07']];
 for(const [from,to] of vacationSoupMoves){add(from,'soup',-1);add(to,'soup',1)}
@@ -212,6 +211,11 @@ allocations['2027-01-08'].dinner=portion('side','2027-01-07');
 assign('2027-01-09',portion('soup','2027-01-08'),portion('side','2027-01-08'),portion('side','2027-01-08'));
 assign('2027-01-10',portion('soup','2027-01-09'),portion('side','2027-01-09'),portion('side','2027-01-09'));
 allocations['2027-01-16'].lunch=portion('side','2027-01-15');
+// 2026-12-24: the two relocated density sets cover Jan 2/3 breakfasts.
+// Jan 2's former breakfast soup is used for Jan 3 dinner; soup/side deliveries are unchanged.
+allocations['2027-01-02'].breakfast=portion('density','2027-01-02');
+allocations['2027-01-03'].breakfast=portion('density','2027-01-02');
+allocations['2027-01-03'].dinner=portion('soup','2027-01-02');
 const pendingBreakfast=new Set(['2026-11-22']);
 const slots={breakfast:'아침',lunch:'점심',dinner:'저녁'};
 function coveragePlan(){
@@ -270,7 +274,7 @@ document.getElementById('cal').classList.toggle('on',mode==='cal');document.getE
 if(mode==='cal'){html='<div class="week">'+['일','월','화','수','목','금','토'].map(t=>'<span>'+t+'</span>').join('')+'</div><div class="days">';let offset=new Date(year,displayMonth-1,1).getDay(),last=new Date(year,displayMonth,0).getDate();for(let i=0;i<offset;i++)html+='<div class="day blank"></div>';for(let d=1;d<=last;d++){const date=prefix+String(d).padStart(2,'0');html+='<button class="day '+(coverage.days[date]&&coverage.days[date].shortage?'has-shortage ':'')+(selected===date?'active':'')+'" data-date="'+date+'"'+(date<today?' disabled':'')+'><span class="number">'+d+'</span>'+totalLabel(meals[date],date)+shortageLabel(date)+'<div class="daytags">'+(meals[date]?labelTags(meals[date],true):'')+lusolMealLabel(date)+'</div>'+'</button>'}html+='</div>'}
 else{html=rows.map(date=>{const d=Number(date.slice(-2)),w=['일','월','화','수','목','금','토'][new Date(year,displayMonth-1,d).getDay()];return '<button class="item '+(selected===date?'active':'')+'" data-date="'+date+'"'+(date<today?' disabled':'')+'><span class="itemdate">'+displayMonth+'/'+d+' ('+w+')'+totalLabel(meals[date],date)+shortageLabel(date)+'</span><span class="itemtags">'+labelTags(meals[date],false)+lusolMealLabel(date)+'</span><span class="chev">›</span></button>'}).join('')}
 document.getElementById('body').innerHTML=html;document.querySelectorAll('[data-date]:enabled').forEach(btn=>btn.onclick=()=>{selected=btn.dataset.date;render()});
-const detail=document.getElementById('detail');if(selected&&selected.startsWith(prefix)){let x=meals[selected]||{rice:0,side:0,soup:0};detail.hidden=false;detail.innerHTML='<h2>'+displayMonth+'월 '+Number(selected.slice(-2))+'일 배송·식사</h2>'+totalLabel(x,selected)+labelTags(x,false)+(x.lusol?'<p>루솔 중기 이유식 4팩 · 한우근대사과죽 2팩 + 한우무죽 2팩 · 12/29 도착 예정, 12/30·31 아침에 각 2팩 사용해요. 아침 도착은 확인되지 않았어요.</p>':'')+(x.density?'<p>밀도 후기1 '+x.density+'세트 = '+(x.density*2)+'팩 (190g/팩) · 한우녹두참깨죽·연어보리황태콩죽</p>':'')+(x.sauce?'<p>소스찬국 '+x.sauce+'세트는 기존 식사가 채워져 있어 별도 배송으로 표시했어요.</p>':'')+mealDetail(selected);const day=coverage.days[selected];if(day&&day.shortage){const week=coverage.weeks.find(w=>selected>=w.start&&selected<=w.end);detail.innerHTML+='<div class="weekly-detail">오늘 '+day.shortage+'세트 부족 · 이번 주 총 '+week.shortage+'세트 부족</div>'}}else detail.hidden=true}
+const detail=document.getElementById('detail');if(selected&&selected.startsWith(prefix)){let x=meals[selected]||{rice:0,side:0,soup:0};detail.hidden=false;detail.innerHTML='<h2>'+displayMonth+'월 '+Number(selected.slice(-2))+'일 배송·식사</h2>'+totalLabel(x,selected)+labelTags(x,false)+(x.lusol?'<p>루솔 중기 이유식 4팩 · 한우근대사과죽 2팩 + 한우무죽 2팩 · 12/29 도착 예정, 12/30·31 아침에 각 2팩 사용해요. 아침 도착은 확인되지 않았어요.</p>':'')+(x.density?'<p>밀도 후기1 '+x.density+'세트 = '+(x.density*2)+'팩 (190g/팩) · 한우현미배도라지죽·단호박차조케일죽</p>':'')+(x.sauce?'<p>소스찬국 '+x.sauce+'세트는 기존 식사가 채워져 있어 별도 배송으로 표시했어요.</p>':'')+mealDetail(selected);const day=coverage.days[selected];if(day&&day.shortage){const week=coverage.weeks.find(w=>selected>=w.start&&selected<=w.end);detail.innerHTML+='<div class="weekly-detail">오늘 '+day.shortage+'세트 부족 · 이번 주 총 '+week.shortage+'세트 부족</div>'}}else detail.hidden=true}
 const calendarHead=document.querySelector('.head');function updateStickyHeight(){document.documentElement.style.setProperty('--calendar-head-height',calendarHead.getBoundingClientRect().height+'px')}new ResizeObserver(updateStickyHeight).observe(calendarHead);updateStickyHeight();
 document.getElementById('prev').onclick=()=>{month=Math.max(11,month-1);selected=null;render()};document.getElementById('next').onclick=()=>{month=Math.min(13,month+1);selected=null;render()};document.getElementById('cal').onclick=()=>{mode='cal';render()};document.getElementById('list').onclick=()=>{mode='list';render()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate()});
@@ -278,5 +282,6 @@ window.addEventListener('focus',refreshDate);
 window.addEventListener('pageshow',refreshDate);
 refreshDate();
 </script></body></html>
+
 
 

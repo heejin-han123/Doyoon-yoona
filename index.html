@@ -220,7 +220,7 @@ allocations['2027-01-03'].dinner=portion('soup','2027-01-02');
 allocations['2026-12-25'].breakfast={type:'external',count:1,brand:'sangol',packs:2,gramsPerPack:200,arrival:'2026-12-25',arrivalTime:'07:00',label:'산골 후기 한우 옹근죽 2팩 (200g/팩 · 아이당 1팩) · 12/25 오전 7시 도착 예정분'};
 // Confirmed stock after dinner on Dec 24 replaces all estimated carry from past deliveries.
 const stockSnapshot={id:'2026-12-24-after-dinner',date:'2026-12-24',expiry:'2026-12-29',quantities:{side:3,soup:1}};
-function stockPortion(stockType){return {type:'stock',stockBatch:stockSnapshot.id,stockType,count:1,expiry:stockSnapshot.expiry}}
+function stockPortion(stockType,batch=stockSnapshot){return {type:'stock',stockBatch:batch.id,stockType,count:1,verifiedOn:batch.date,expiry:batch.expiry}}
 for(const d of ['2026-12-25','2026-12-26','2026-12-27'])allocations[d].lunch=stockPortion('side');
 allocations['2026-12-25'].dinner=stockPortion('soup');
 add('2026-12-26','side',-2);
@@ -241,10 +241,18 @@ add('2026-12-30','side',-1);add('2027-01-20','side',1);
 add('2026-12-30','soup',-1);add('2027-01-23','soup',1);
 allocations['2027-01-20']||={};allocations['2027-01-20'].dinner=portion('side','2027-01-20');
 allocations['2027-01-23']||={};allocations['2027-01-23'].dinner=portion('soup','2027-01-23');
+// 2026-12-30 end-of-day actuals supersede estimated available Bebecook stock, without rewriting past delivery history.
+const currentStock={id:'2026-12-30-after-dinner',date:'2026-12-30',expiry:'2027-01-03',quantities:{side:1,soup:2}};
+const stockBatches=[stockSnapshot,currentStock];
+allocations['2026-12-31'].lunch=stockPortion('side',currentStock);
+allocations['2026-12-31'].dinner=stockPortion('soup',currentStock);
+allocations['2027-01-02'].dinner=stockPortion('soup',currentStock);
+add('2027-01-02','soup',-1);add('2027-01-22','soup',1);
+allocations['2027-01-23'].breakfast=portion('soup','2027-01-22');
 const pendingBreakfast=new Set(['2026-11-22']);
 const slots={breakfast:'아침',lunch:'점심',dinner:'저녁'};
 function coveragePlan(){
- const days={},weeks=[],used={},stockUsed={side:0,soup:0};
+ const days={},weeks=[],used={},stockUsedByBatch=Object.fromEntries(stockBatches.map(({id})=>[id,{side:0,soup:0}]));
  for(let d=new Date(planningStart+'T12:00:00');dateKey(d)<=planningEnd;d.setDate(d.getDate()+1)){
   const key=dateKey(d),weekend=d.getDay()===0||d.getDay()===6||holidays.has(key)||isDaycareVacation(key)||threeMealsAtHome.has(key),a=allocations[key]||{},missing=[],pending=[];
   const required=key===travelDay?['dinner']:weekend?['breakfast','lunch','dinner']:separateBreakfast(key)?['dinner']:['breakfast','dinner'];
@@ -252,7 +260,7 @@ function coveragePlan(){
    const p=a[slot];
    if(!p){(slot==='breakfast'&&pendingBreakfast.has(key)?pending:missing).push(slot);return}
    if(p.type==='external')return;
-   if(p.type==='stock'){stockUsed[p.stockType]=(stockUsed[p.stockType]||0)+p.count;return;}
+   if(p.type==='stock'){stockUsedByBatch[p.stockBatch][p.stockType]+=p.count;return;}
    const batch=p.delivery+':'+p.type;
    used[batch]=(used[batch]||0)+p.count;
   });
@@ -262,27 +270,28 @@ function coveragePlan(){
  }
  used[dec19Batch.delivery+':weekendUsed']=dec19Batch.usedThroughWeekend;
  const remaining={};
- Object.keys(meals).filter(k=>k>stockSnapshot.date&&k<=planningEnd).forEach(k=>Object.keys(names).forEach(type=>{
+ Object.keys(meals).filter(k=>k>currentStock.date&&k<=planningEnd).forEach(k=>Object.keys(names).forEach(type=>{
   if(k===dec19Batch.delivery&&(type==='soup'||type==='side'))return;
   const n=(meals[k][type]||0)-(used[k+':'+type]||0);
   if(n)remaining[k+':'+type]=n;
  }));
  const batchDate=dec19Batch.delivery,batchLeft=(meals[batchDate].soup||0)+(meals[batchDate].side||0)-used[batchDate+':weekendUsed']-(used[batchDate+':weekendStock']||0);
  // Historical carry is superseded by the confirmed end-of-day stock snapshot.
- const stockRemaining=Object.fromEntries(Object.entries(stockSnapshot.quantities).map(([type,n])=>[type,n-(stockUsed[type]||0)]));
- return {weeks,days,used,remaining,stockUsed,stockRemaining};
+ const stockRemainingByBatch=Object.fromEntries(stockBatches.map(({id,quantities})=>[id,Object.fromEntries(Object.entries(quantities).map(([type,n])=>[type,n-stockUsedByBatch[id][type]]))]));
+ return {weeks,days,used,remaining,stockUsed:stockUsedByBatch[currentStock.id],stockRemaining:stockRemainingByBatch[currentStock.id],stockUsedByBatch,stockRemainingByBatch};
 }
 function lusolMealLabel(date){return allocations[date]?.breakfast?.type==='lusol'?'<span class="tag lusol">아침 루솔 먹는 날</span>':''}
 function shortageLabel(date){const day=coveragePlan().days[date];if(!day)return '';return (day.shortage?'<span class="shortage-label">'+day.missing.map(s=>slots[s]).join('·')+' '+day.shortage+'세트 부족</span>':'')+(day.pending.length?'<span class="shortage-label">'+day.pending.map(s=>slots[s]).join('·')+' 확인 필요</span>':'')}
 function mealDetail(date){
  if(date==='2026-12-12')return '<p>두 끼는 직접 준비했고, 남은 두 세트는 12/14·15 아침에 하나씩 사용해요. 오늘의 끼니별 실제 배정은 기록하지 않았어요.</p>';
  const a=allocations[date];
+ const stockNote=date==='2026-12-31'?'<p>12/30 저녁 후 확인한 반찬 1세트·찬찬국 2세트를 먼저 써요. 오늘 점심·저녁에 하나씩, 남은 국 1세트는 1/2 저녁에 먹어요. 포장에 적힌 기한은 1/3 또는 1/4예요.</p>':date==='2027-01-02'?'<p>저녁은 12/30에 확인한 집 재고 국을 먹어요. 오늘 배송되는 국 1세트는 1/3 저녁용이에요.</p>':date==='2027-01-22'?'<p>오늘 받는 찬찬국 1세트는 1/23 아침용이에요.</p>':'';
  if(!a)return '<p>'+(date<planningStart?'지난 식사·남은 재고는 이번 계산에서 제외했어요.':'확정 배송을 모두 배정했어요. 부족한 끼니에는 새 주문 또는 별도 준비가 필요해요. 평일 점심은 어린이집에서 제공해요.')+'</p>';
- return (date==='2026-12-25'?'<p>12/24 저녁 후 확인한 재고 반찬 3세트·찬찬국 1세트를 먼저 먹어요. 모두 12/29까지이며, 12/27 점심까지 사용해요.</p>':'')+(date===travelDay?'<p>여행일 · 저녁은 집에서 직접 준비하고, 오늘 배송한 찬찬국은 내일 점심에 사용해요.</p>':date==='2026-12-29'?'<p>아침 직접 준비 · 어제 받은 찬찬국을 점심에 먼저 소진해요. 실제 포장 소비기한과 냉장 보관 상태를 확인해 주세요.</p>':isDaycareVacation(date)?'<p>어린이집 방학 · 세 끼 모두 집에서 준비해요.</p>':threeMealsAtHome.has(date)?'<p>세 끼 모두 집에서 먹어요.</p>':'')+'<ul class="meal-plan">'+Object.keys(slots).map(slot=>{
+ return stockNote+(date==='2026-12-25'?'<p>12/24 저녁 후 확인한 재고 반찬 3세트·찬찬국 1세트를 먼저 먹어요. 모두 12/29까지이며, 12/27 점심까지 사용해요.</p>':'')+(date===travelDay?'<p>여행일 · 저녁은 집에서 직접 준비하고, 오늘 배송한 찬찬국은 내일 점심에 사용해요.</p>':date==='2026-12-29'?'<p>아침 직접 준비 · 어제 받은 찬찬국을 점심에 먼저 소진해요. 실제 포장 소비기한과 냉장 보관 상태를 확인해 주세요.</p>':isDaycareVacation(date)?'<p>어린이집 방학 · 세 끼 모두 집에서 준비해요.</p>':threeMealsAtHome.has(date)?'<p>세 끼 모두 집에서 먹어요.</p>':'')+'<ul class="meal-plan">'+Object.keys(slots).map(slot=>{
   if(slot==='breakfast'&&separateBreakfast(date))return '<li>아침: 별도 준비 · 베베쿡 배정 제외 (메뉴 미정)</li>';
   const p=a[slot];if(!p){if(date===travelDay&&slot!=='dinner')return '<li>'+slots[slot]+': 여행 중 식사 · 베베쿡 배정 없음</li>';if(slot==='lunch'&&!coveragePlan().days[date].weekend)return '<li>점심: 어린이집 제공</li>';if(slot==='breakfast'&&pendingBreakfast.has(date))return '<li>아침: '+(date==='2026-11-22'?'영양밥 재고 확인 필요':'반찬·국 세트 상품과 수량 확인 필요')+'</li>';return '<li class="meal-missing">'+slots[slot]+': '+(date>='2026-12-24'?(slot==='dinner'&&!coveragePlan().days[date].weekend?'영양반찬 1세트 부족 · 새 주문 또는 별도 준비 필요':'1세트 부족 · 새 주문 또는 별도 준비 필요'):slot==='breakfast'?'찬찬국 또는 영양반찬 1세트 부족 · 배송 조정 필요':'영양반찬 1세트 부족')+'</li>'}
   if(p.label&&(p.type==='external'||p.type==='weekendStock'))return '<li>'+slots[slot]+': '+p.label+'</li>';
-  if(p.type==='stock')return '<li>'+slots[slot]+': 집에 남은 '+names[p.stockType]+' '+p.count+'세트 · 12/24 저녁 후 확인 · '+shortDate(p.expiry)+'까지 · 집에서</li>';
+  if(p.type==='stock')return '<li>'+slots[slot]+': 집에 남은 '+names[p.stockType]+' '+p.count+'세트 · '+shortDate(p.verifiedOn)+' 저녁 후 확인 · '+shortDate(p.expiry)+(p.stockBatch===stockSnapshot.id?'까지':'까지 사용 계획')+' · 집에서</li>';
   if(p.type==='lusol')return '<li>'+slots[slot]+': 루솔 '+p.menu+' 2팩 · 아이당 1팩 · '+shortDate(p.delivery)+' 도착 예정분 · 수령·표시 소비기한 확인 후 사용</li>';
   if(p.type==='density')return '<li>'+slots[slot]+': 밀도 후기1 죽 1세트 (190g 2팩 · 아이당 1팩) · '+shortDate(p.delivery)+' 배송분 · 집에서</li>';
   if(p.type==='external')return '<li>'+slots[slot]+(p.fromStock?': 이미 준비한 식사 1세트'+(slot==='dinner'&&!coveragePlan().days[date].weekend?' · 어린이집에 보내기':''):': 별도 준비 완료 · 사용자 확인 (종류 미지정)')+'</li>';
